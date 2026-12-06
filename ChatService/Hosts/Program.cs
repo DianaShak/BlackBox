@@ -1,7 +1,8 @@
-using Infrastructure.EntityFramework;
+using ChatServise.Core.Abstractions;
 using Microsoft.EntityFrameworkCore;
-using Services.Abstractions;
-using Services.Repositories.Abstractions;
+using ChatService.Application.Services;
+using ChatService.DataAccess.Repositories;
+using ChatService.DataAccess;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,15 +13,28 @@ builder.Services.AddSwaggerGen();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(); // TODO VS Возможно удалить. Это аналог swagger.
 
-builder.Services.AddDbContext<ChatServiceContext>(
-    options =>
-    {
-        options.UseNpgsql(builder.Configuration.GetConnectionString(nameof(ChatServiceContext)));
-    });
-builder.Services.AddScoped<IChatService, Services.Implementations.ChatService>();
-builder.Services.AddScoped<IChatRepository, Infrastructure.Repositories.Implementations.ChatRepository>();
+var cs = builder.Configuration.GetConnectionString(nameof(ChatServiceContext))
+    ?? throw new InvalidOperationException(
+        $"Connection string {nameof(ChatServiceContext)} not found. " +
+        "Check appsettings.json / appsettings.{Environment}.json under section 'ConnectionStrings'.");
 
-builder.Services.AddAutoMapper(cfg => { }, typeof(Services.Implementations.ChatService));
+builder.Services.AddDbContext<ChatServiceContext>(options =>
+{
+    options.UseNpgsql(cs);
+
+    // Логи EF — только в Development
+    if (builder.Environment.IsDevelopment())
+    {
+        options.LogTo(Console.WriteLine, LogLevel.Information)
+               .EnableSensitiveDataLogging()   // покажет параметры запросов (осторожно: содержит данные!)
+               .EnableDetailedErrors();
+    }
+});
+
+builder.Services.AddScoped<IChatService, ChatService.Application.Services.ChatService>();
+builder.Services.AddScoped<IChatRepository, ChatRepository>();
+
+//builder.Services.AddAutoMapper(cfg => { }, typeof(ChatService.Application.Services.ChatService));
 
 var app = builder.Build();
 

@@ -1,9 +1,7 @@
 ﻿namespace Domain.Entities.Entities;
 
-public class Message : IEntity<Guid>
+public class Message
 {
-    public const int MaxContentLength = 2000;
-
     public Guid Id { get; set; }
 
     public Guid ChatId { get; set; }
