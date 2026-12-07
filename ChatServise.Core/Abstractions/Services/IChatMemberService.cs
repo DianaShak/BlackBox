@@ -30,4 +30,13 @@ public interface IChatMemberService
     /// <param name="chatMember">Участник чата.</param>
     /// <returns>ИД участника чата.</returns>
     Task<Guid> UpdateChatMember(ChatMember chatMember);
+
+    /// <summary>
+    /// Добавить участника чата.
+    /// </summary>
+    /// <param name="chatId">ИД чата.</param>
+    /// <param name="targetUserId">Кого добавляем в чат.</param>
+    /// <param name="currentUserId">Пользователь добавляющий в чат.</param>
+    /// <returns>ИД добавленного пользователя.</returns>
+    Task<Guid> AddMember(Guid chatId, Guid targetUserId, Guid currentUserId);
 }

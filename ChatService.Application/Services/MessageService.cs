@@ -7,19 +7,38 @@ namespace ChatService.Application.Services;
 public class MessageService : IMessageService
 {
     private readonly IMessageRepository _messagesRepository;
-    public MessageService(IMessageRepository messageRepository)
+    private readonly IChatMemberRepository _chatMembersRepository;
+
+    public MessageService(IMessageRepository messageRepository, IChatMemberRepository chatMembersRepository)
     {
         _messagesRepository = messageRepository;
+        _chatMembersRepository = chatMembersRepository;
     }
 
     public async Task<Guid> Create(Message message)
     {
+        // Проверяем, что отправитель состоит в этом чате
+        var member = await _chatMembersRepository.GetByChatAndUserId(message.ChatId, message.AuthorId);
+        if (member is null)
+            throw new UnauthorizedAccessException("Вы не являетесь участником этого чата.");
+
         return await _messagesRepository.Create(message);
     }
 
-    public async Task<Guid> Delete(Guid id)
+    public async Task<Guid> Delete(Guid messageId, Guid currentUserId)
     {
-        return await _messagesRepository.Delete(id);
+        var message = await _messagesRepository.GetById(messageId)
+            ?? throw new KeyNotFoundException("Сообщение не найдено.");
+
+        // Если удаляет не автор — проверяем, является ли он админом или владельцем чата
+        if (message.AuthorId != currentUserId)
+        {
+            var member = await _chatMembersRepository.GetByChatAndUserId(message.ChatId, currentUserId);
+            if (member is null || (member.Role != MemberRole.Owner && member.Role != MemberRole.Admin))
+                throw new UnauthorizedAccessException("Недостаточно прав для удаления этого сообщения.");
+        }
+
+        return await _messagesRepository.Delete(messageId);
     }
 
     public async Task<List<Message>> GetAll()
@@ -27,8 +46,36 @@ public class MessageService : IMessageService
         return await _messagesRepository.GetAll();
     }
 
-    public async Task<Guid> Update(Message message)
+    public async Task<List<Message>> GetByChatId(Guid chatId, Guid currentUserId, int skip = 0, int take = 50)
     {
-        return await _messagesRepository.Update(message);
+        // Запрещаем читать историю чата тем, кто в нём не состоит
+        var member = await _chatMembersRepository.GetByChatAndUserId(chatId, currentUserId);
+        if (member is null)
+            throw new UnauthorizedAccessException("Нет доступа к сообщениям этого чата.");
+
+        return await _messagesRepository.GetByChatId(chatId, skip, take);
+    }
+
+    public async Task<Guid> Update(Guid messageId, string newContent, Guid currentUserId)
+    {
+        var existingMessage = await _messagesRepository.GetById(messageId)
+            ?? throw new KeyNotFoundException("Сообщение не найдено.");
+
+        // Редактировать может только автор
+        if (existingMessage.AuthorId != currentUserId)
+            throw new UnauthorizedAccessException("Вы можете редактировать только свои сообщения.");
+
+        // Валидируем новый текст через доменную модель
+        var (updatedMessage, error) = Message.Create(
+            existingMessage.Id,
+            existingMessage.ChatId,
+            existingMessage.AuthorId,
+            newContent,
+            existingMessage.SentAt);
+
+        if (!string.IsNullOrWhiteSpace(error))
+            throw new ArgumentException(error);
+
+        return await _messagesRepository.Update(updatedMessage);
     }
 }

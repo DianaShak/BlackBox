@@ -40,26 +40,26 @@ public class ChatController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<Guid>> UpdateChat(Guid id, [FromBody] ChatsRequest request)
+    public async Task<ActionResult<Guid>> UpdateChat(Guid chatId, [FromBody] ChatsRequest request)
     {
         var chat = Chat.Create(
-            id,
+            chatId,
             request.Name,
             request.OwnerId,
             request.CreatedAt,
             request.ChatMembers,
             request.Messages).Item1;
 
-        var chatId = await _chatService.UpdateChat(chat);
+        var chatIdUpdated = await _chatService.UpdateChat(chat);
 
-        return Ok(chatId);
+        return Ok(chatIdUpdated);
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<Guid>> DeleteChat(Guid id)
+    public async Task<ActionResult<Guid>> DeleteChat(Guid chatId, Guid currentUserId)
     {
-        var chatId = await _chatService.DeleteChat(id);
+        var id = await _chatService.DeleteChat(chatId, currentUserId);
 
-        return Ok(chatId);
+        return Ok(id);
     }
 }

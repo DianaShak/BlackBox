@@ -7,7 +7,7 @@ namespace ChatService.DataAccess.Repositories;
 
 public class ChatMemberRepository : IChatMemberRepository
 {
-    ChatServiceContext _context;
+    private readonly ChatServiceContext _context;
 
     public ChatMemberRepository(ChatServiceContext context)
     {
@@ -33,17 +33,45 @@ public class ChatMemberRepository : IChatMemberRepository
         return id;
     }
 
+    public async Task DeleteByChatAndUserId(Guid chatId, Guid userId)
+    {
+        await _context.ChatMembers
+            .Where(x => x.ChatId == chatId && x.UserId == userId)
+            .ExecuteDeleteAsync();
+    }
+
     public async Task<List<ChatMember>> GetAll()
     {
-        var chatEntities = await _context.ChatMembers
+        var memberEntities = await _context.ChatMembers
             .AsNoTracking()
             .ToListAsync();
 
-        var chatMembers = chatEntities
+        var chatMembers = memberEntities
             .Select(ChatMemberMapper.MapFromModel)
             .ToList();
 
         return chatMembers;
+    }
+
+    public async Task<List<ChatMember>> GetByChatId(Guid chatId)
+    {
+        var memberEntities = await _context.ChatMembers
+            .AsNoTracking()
+            .Where(x => x.ChatId == chatId)
+            .ToListAsync();
+
+        return memberEntities
+            .Select(ChatMemberMapper.MapFromModel)
+            .ToList();
+    }
+
+    public async Task<ChatMember?> GetByChatAndUserId(Guid chatId, Guid userId)
+    {
+        var memberEntity = await _context.ChatMembers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ChatId == chatId && x.UserId == userId);
+
+        return memberEntity is null ? null : ChatMemberMapper.MapFromModel(memberEntity);
     }
 
     public async Task<Guid> Update(ChatMember chatMember)
@@ -53,8 +81,6 @@ public class ChatMemberRepository : IChatMemberRepository
         await _context.ChatMembers
             .Where(x => x.Id == chatMember.Id)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.ChatId, chatMember.ChatId)
-                .SetProperty(x => x.UserId, chatMember.UserId)
                 .SetProperty(x => x.Role, chatMember.Role));
 
         return chatMember.Id;

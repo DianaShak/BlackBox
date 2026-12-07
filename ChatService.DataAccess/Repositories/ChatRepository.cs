@@ -7,7 +7,7 @@ namespace ChatService.DataAccess.Repositories;
 
 public class ChatRepository : IChatRepository
 {
-    ChatServiceContext _context;
+    private readonly ChatServiceContext _context;
 
     public ChatRepository(ChatServiceContext context)
     {

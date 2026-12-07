@@ -7,7 +7,7 @@ namespace ChatService.DataAccess.Repositories;
 
 public class MessageRepository : IMessageRepository
 {
-    ChatServiceContext _context;
+    private readonly ChatServiceContext _context;
 
     public MessageRepository(ChatServiceContext context)
     {
@@ -35,15 +35,42 @@ public class MessageRepository : IMessageRepository
 
     public async Task<List<Message>> GetAll()
     {
-        var chatEntities = await _context.Messages
+        var messageEntities = await _context.Messages
             .AsNoTracking()
             .ToListAsync();
 
-        var messages = chatEntities
+        var messages = messageEntities
             .Select(MessageMapper.MapFromModel)
             .ToList();
 
         return messages;
+    }
+
+    public async Task<List<Message>> GetByChatId(Guid chatId, int skip = 0, int take = 50)
+    {
+        var messageEntities = await _context.Messages
+            .AsNoTracking()
+            .Where(x => x.ChatId == chatId)
+            .OrderByDescending(x => x.SentAt) // Сначала новые, чтобы пагинация работала с конца истории
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync();
+
+        // Возвращаем в хронологическом порядке для отображения в UI
+        return messageEntities
+            .OrderBy(x => x.SentAt)
+            .Select(MessageMapper.MapFromModel)
+            .ToList();
+    }
+
+    // Рекомендуемый метод для загрузки конкретного сообщения.
+    public async Task<Message?> GetById(Guid id)
+    {
+        var messageEntity = await _context.Messages
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        return messageEntity is null ? null : MessageMapper.MapFromModel(messageEntity);
     }
 
     public async Task<Guid> Update(Message message)
@@ -53,8 +80,6 @@ public class MessageRepository : IMessageRepository
         await _context.Messages
             .Where(x => x.Id == message.Id)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.ChatId, message.ChatId)
-                .SetProperty(x => x.AuthorId, message.AuthorId)
                 .SetProperty(x => x.Content, message.Content));
 
         return message.Id;

@@ -14,9 +14,10 @@ public interface IChatService
     /// <summary>
     /// Удалить чат.
     /// </summary>
-    /// <param name="id">Идентификатор.</param>
+    /// <param name="chatId">ИД чата.</param>
+    /// <param name="currentUserId">ИД создателя чата.</param>
     /// <returns>ИД чата.</returns>
-    Task<Guid> DeleteChat(Guid id);
+    Task<Guid> DeleteChat(Guid chatId, Guid currentUserId);
 
     /// <summary>
     /// Получить все чаты.
@@ -27,7 +28,8 @@ public interface IChatService
     /// <summary>
     /// Обновить чат.
     /// </summary>
-    /// <param name="id">Идентификатор.</param>
+    /// <param name="chat">Чат.</param>
+    /// <param name="currentUserId">ИД пользователя чата.</param>
     /// <returns>ИД чата.</returns>
-    Task<Guid> UpdateChat(Chat chat);
+    Task<Guid> UpdateChat(Chat chat, Guid currentUserId);
 }

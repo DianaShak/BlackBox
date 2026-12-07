@@ -14,9 +14,10 @@ public interface IMessageService
     /// <summary>
     /// Удалить сообщение.
     /// </summary>
-    /// <param name="id">ИД сообщения.</param>
+    /// <param name="messageId">ИД сообщения.</param>
+    /// <param name="currentUserId">ИД пользователя.</param>
     /// <returns>ИД сообщения.</returns>
-    Task<Guid> Delete(Guid id);
+    Task<Guid> Delete(Guid messageId, Guid currentUserId);
 
     /// <summary>
     /// Получить все сообщения.
@@ -24,10 +25,14 @@ public interface IMessageService
     /// <returns>Сообщения.</returns>
     Task<List<Message>> GetAll();
 
+    Task<List<Message>> GetByChatId(Guid chatId, Guid currentUserId, int skip = 0, int take = 50);
+
     /// <summary>
     /// Обновить сообщение.
     /// </summary>
-    /// <param name="id">Сообщение.</param>
+    /// <param name="messageId">ИД сообщения.</param>
+    /// <param name="newContent">Текст сообщения.</param>
+    /// <param name="currentUserId">ИД пользователя.</param>
     /// <returns>ИД сообщения.</returns>
-    Task<Guid> Update(Message message);
+    Task<Guid> Update(Guid messageId, string newContent, Guid currentUserId);
 }
