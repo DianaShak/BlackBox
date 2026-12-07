@@ -1,5 +1,5 @@
 ﻿using ChatService.API.Contracts;
-using ChatServise.Core.Abstractions;
+using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,7 +17,7 @@ public class ChatController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<ChatsResponse>>> GetBooks()
+    public async Task<ActionResult<List<ChatsResponse>>> GetChats()
     {
         var chats = await _chatService.GetAllChats();
         var response = chats.Select(c => new ChatsResponse(c.Id, c.Name, c.OwnerId, c.CreatedAt, c.ChatMembers, c.Messages));
@@ -56,10 +56,10 @@ public class ChatController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<Guid>> DeleteBook(Guid id)
+    public async Task<ActionResult<Guid>> DeleteChat(Guid id)
     {
-        var bookId = await _chatService.DeleteChat(id);
+        var chatId = await _chatService.DeleteChat(id);
 
-        return Ok(bookId);
+        return Ok(chatId);
     }
 }

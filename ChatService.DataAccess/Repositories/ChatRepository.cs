@@ -1,6 +1,5 @@
-﻿using ChatService.DataAccess.Entities;
-using ChatService.DataAccess.Mappers;
-using ChatServise.Core.Abstractions;
+﻿using ChatService.DataAccess.Mappers;
+using ChatServise.Core.Abstractions.Repositories;
 using ChatServise.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +14,7 @@ public class ChatRepository : IChatRepository
         _context = context;
     }
 
-    public async Task<List<Chat>> Get()
+    public async Task<List<Chat>> GetAll()
     {
         var chatEntities = await _context.Chats
             .AsNoTracking()

@@ -1,4 +1,5 @@
-﻿using ChatServise.Core.Abstractions;
+﻿using ChatServise.Core.Abstractions.Repositories;
+using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
 
 namespace ChatService.Application.Services;
@@ -23,7 +24,7 @@ public class ChatService : IChatService
 
     public async Task<List<Chat>> GetAllChats()
     {
-        return await _chatsRepository.Get();
+        return await _chatsRepository.GetAll();
     }
 
     public async Task<Guid> UpdateChat(Chat chat)

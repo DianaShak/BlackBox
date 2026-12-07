@@ -1,8 +1,9 @@
-using ChatServise.Core.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using ChatService.Application.Services;
 using ChatService.DataAccess.Repositories;
 using ChatService.DataAccess;
+using ChatServise.Core.Abstractions.Service;
+using ChatServise.Core.Abstractions.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,8 +32,15 @@ builder.Services.AddDbContext<ChatServiceContext>(options =>
     }
 });
 
+// Чат.
 builder.Services.AddScoped<IChatService, ChatService.Application.Services.ChatService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
+// Сообщение.
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+// Участник чата.
+builder.Services.AddScoped<IChatMemberService, ChatMemberService>();
+builder.Services.AddScoped<IChatMemberRepository, ChatMemberRepository>();
 
 //builder.Services.AddAutoMapper(cfg => { }, typeof(ChatService.Application.Services.ChatService));
 
