@@ -39,4 +39,31 @@ public interface IChatMemberService
     /// <param name="currentUserId">Пользователь добавляющий в чат.</param>
     /// <returns>ИД добавленного пользователя.</returns>
     Task<Guid> AddMember(Guid chatId, Guid targetUserId, Guid currentUserId);
+
+    /// <summary>
+    /// Получить участников чата. Список участников видят только те, кто сам состоит в этом чате.
+    /// </summary>
+    /// <param name="chatId">ИД чата.</param>
+    /// <param name="currentUserId">ИД пользователя.</param>
+    /// <returns>Участники чата.</returns>
+    Task<List<ChatMember>> GetChatMembers(Guid chatId, Guid currentUserId);
+
+    /// <summary>
+    /// Изменить роль участника чата.
+    /// </summary>
+    /// <param name="chatId">ИД чата.</param>
+    /// <param name="targetUserId">ИД участника чата (кому меняем роль).</param>
+    /// <param name="newRole">Роль.</param>
+    /// <param name="currentUserId">ИД пользователя (редактор роли).</param>
+    /// <returns>ИД участника чата (кому изменили роль).</returns>
+    Task<Guid> ChangeRole(Guid chatId, Guid targetUserId, MemberRole newRole, Guid currentUserId);
+
+    /// <summary>
+    /// Удалить участника чата из чата.
+    /// </summary>
+    /// <param name="chatId">ИД чата.</param>
+    /// <param name="targetUserId">ИД участника (удаляем его).</param>
+    /// <param name="currentUserId">ИД участника (удаляющего).</param>
+    /// <returns></returns>
+    Task RemoveMember(Guid chatId, Guid targetUserId, Guid currentUserId);
 }

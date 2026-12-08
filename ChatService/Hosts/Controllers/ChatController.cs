@@ -1,13 +1,13 @@
-﻿using ChatService.API.Contracts;
-using ChatServise.Core.Abstractions.Service;
+﻿using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
 using Microsoft.AspNetCore.Mvc;
+using static ChatService.API.Contracts.ChatContracts;
 
 namespace ChatService.API.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class ChatController : ControllerBase
+public class ChatController : BaseApiController
 {
     private readonly IChatService _chatService;
 
@@ -17,49 +17,52 @@ public class ChatController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<ChatsResponse>>> GetChats()
+    public async Task<ActionResult<List<ChatResponse>>> GetAll()
     {
         var chats = await _chatService.GetAllChats();
-        var response = chats.Select(c => new ChatsResponse(c.Id, c.Name, c.OwnerId, c.CreatedAt, c.ChatMembers, c.Messages));
+        var response = chats
+            .Select(c => new ChatResponse(c.Id, c.Name, c.OwnerId, c.CreatedAt))
+            .ToList();
+
         return Ok(response);
     }
 
     [HttpPost]
-    public async Task<ActionResult<Guid>> CreateChat([FromBody] ChatsRequest request)
+    public async Task<ActionResult<Guid>> Create([FromBody] CreateChatRequest request)
     {
-        var (chat, error) = Chat.Create(Guid.NewGuid(), request.Name, request.OwnerId, request.CreatedAt, request.ChatMembers, request.Messages);
+        var (chat, error) = Chat.Create(
+            Guid.NewGuid(),
+            request.Name,
+            CurrentUserId, // Берём из X-User-Id
+            DateTimeOffset.UtcNow);
 
         if (!string.IsNullOrWhiteSpace(error))
-        {
             return BadRequest(error);
-        }
 
-        var newChatId = await _chatService.CreateChat(chat);
-
-        return Ok(newChatId);
+        var chatId = await _chatService.CreateChat(chat);
+        return CreatedAtAction(nameof(GetAll), new { id = chatId }, chatId);
     }
 
-    [HttpPut("{id:guid}")]
-    public async Task<ActionResult<Guid>> UpdateChat(Guid chatId, [FromBody] ChatsRequest request)
+    [HttpPut("{chatId:guid}")]
+    public async Task<ActionResult<Guid>> Update(Guid chatId, [FromBody] UpdateChatRequest request)
     {
-        var chat = Chat.Create(
+        var (chat, error) = Chat.Create(
             chatId,
             request.Name,
-            request.OwnerId,
-            request.CreatedAt,
-            request.ChatMembers,
-            request.Messages).Item1;
+            CurrentUserId,
+            DateTimeOffset.UtcNow);
 
-        var chatIdUpdated = await _chatService.UpdateChat(chat);
+        if (!string.IsNullOrWhiteSpace(error))
+            return BadRequest(error);
 
-        return Ok(chatIdUpdated);
+        var updatedId = await _chatService.UpdateChat(chat, CurrentUserId);
+        return Ok(updatedId);
     }
 
-    [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<Guid>> DeleteChat(Guid chatId, Guid currentUserId)
+    [HttpDelete("{chatId:guid}")]
+    public async Task<ActionResult> Delete(Guid chatId, [FromQuery] Guid userId)
     {
-        var id = await _chatService.DeleteChat(chatId, currentUserId);
-
-        return Ok(id);
+        await _chatService.DeleteChat(chatId, CurrentUserId);
+        return NoContent();
     }
 }

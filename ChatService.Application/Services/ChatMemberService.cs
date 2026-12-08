@@ -60,7 +60,7 @@ public class ChatMemberService : IChatMemberService
 
     public async Task<List<ChatMember>> GetChatMembers(Guid chatId, Guid currentUserId)
     {
-        // Список участников видят только те, кто сам состоит в этом чате
+        // Список участников видят только те, кто сам состоит в этом чате.
         var actor = await _chatMembersRepository.GetByChatAndUserId(chatId, currentUserId);
         if (actor is null)
             throw new UnauthorizedAccessException("Вы не являетесь участником этого чата.");

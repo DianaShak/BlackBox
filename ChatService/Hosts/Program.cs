@@ -1,18 +1,35 @@
-using Microsoft.EntityFrameworkCore;
+using ChatService.API.Handlers;
 using ChatService.Application.Services;
-using ChatService.DataAccess.Repositories;
 using ChatService.DataAccess;
-using ChatServise.Core.Abstractions.Service;
+using ChatService.DataAccess.Repositories;
 using ChatServise.Core.Abstractions.Repositories;
-
+using ChatServise.Core.Abstractions.Service;
+using Microsoft.EntityFrameworkCore;
 using AppChatService = ChatService.Application.Services.ChatService;
+using Microsoft.OpenApi; // <-- Вместо Microsoft.OpenApi.Models
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("X-User-Id", new OpenApiSecurityScheme
+    {
+        Name = "X-User-Id",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Description = "Введите Guid текущего пользователя для имитации API Gateway"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("X-User-Id", document)] = []
+    });
+});
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 //builder.Services.AddOpenApi(); // TODO VS Возможно удалить. Это аналог swagger.
 
@@ -46,7 +63,15 @@ builder.Services.AddScoped<IChatMemberRepository, ChatMemberRepository>();
 
 //builder.Services.AddAutoMapper(cfg => { }, typeof(ChatService.Application.Services.ChatService));
 
+// 1. Регистрируем глобальный обработчик исключений и стандартный формат ProblemDetails
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+
 var app = builder.Build();
+
+// 2. Включаем перехват исключений В САМОМ НАЧАЛЕ пайплайна (до UseAuthorization и MapControllers).
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
