@@ -72,6 +72,25 @@ namespace ChatService.DataAccess.Migrations
                     b.ToTable("ChatMembers");
                 });
 
+            modelBuilder.Entity("ChatService.DataAccess.Entities.ChatUserEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("ChatService.DataAccess.Entities.MessageEntity", b =>
                 {
                     b.Property<Guid>("Id")

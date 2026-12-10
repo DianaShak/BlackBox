@@ -1,6 +1,8 @@
-﻿using ChatServise.Core.Abstractions.Repositories;
+﻿using BlackBox.Contracts.Events;
+using ChatServise.Core.Abstractions.Repositories;
 using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
+using MassTransit;
 
 namespace ChatService.Application.Services;
 
@@ -8,19 +10,32 @@ public class ChatService : IChatService
 {
     private readonly IChatRepository _chatsRepository;
     private readonly IChatMemberRepository _chatMembersRepository;
+    private readonly IChatUserRepository _userRepository;
+    private readonly IPublishEndpoint _publishEndpoint; // <-- Внедряем MassTransit
 
-    public ChatService(IChatRepository chatRepository, IChatMemberRepository chatMembersRepository)
+    public ChatService(
+        IChatRepository chatRepository,
+        IChatMemberRepository chatMembersRepository,
+        IChatUserRepository userRepository,
+        IPublishEndpoint publishEndpoint)
     {
         _chatsRepository = chatRepository;
         _chatMembersRepository = chatMembersRepository;
+        _userRepository = userRepository;
+        _publishEndpoint = publishEndpoint;
     }
 
     public async Task<Guid> CreateChat(Chat chat)
     {
-        // 1. Создаём сам чат
+        // 1. Проверяем, что создатель чата существует и активен в локальной проекции
+        var ownerExists = await _userRepository.ExistsAndActive(chat.OwnerId);
+        if (!ownerExists)
+            throw new KeyNotFoundException("Пользователь-создатель не найден или удалён.");
+
+        // 2. Создаём сам чат
         var chatId = await _chatsRepository.Create(chat);
 
-        // 2. Автоматически добавляем создателя чата как участника с ролью Owner
+        // 3. Автоматически добавляем создателя чата как участника с ролью Owner
         var (ownerMember, error) = ChatMember.Create(
             Guid.NewGuid(),
             chatId,
@@ -32,6 +47,14 @@ public class ChatService : IChatService
             throw new InvalidOperationException(error);
 
         await _chatMembersRepository.Create(ownerMember);
+
+        // Отправляем событие в RabbitMQ для LogService
+        await _publishEndpoint.Publish(new AuditLogEvent(
+            ServiceName: "ChatService",
+            Action: "ChatCreated",
+            UserId: chat.OwnerId,
+            Description: $"Создан чат '{chat.Name}' (ID: {chatId})",
+            CreatedAt: DateTimeOffset.UtcNow));
 
         return chatId;
     }

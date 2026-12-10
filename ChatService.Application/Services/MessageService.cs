@@ -1,6 +1,8 @@
-﻿using ChatServise.Core.Abstractions.Repositories;
+﻿using BlackBox.Contracts.Events;
+using ChatServise.Core.Abstractions.Repositories;
 using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
+using MassTransit;
 
 namespace ChatService.Application.Services;
 
@@ -8,11 +10,16 @@ public class MessageService : IMessageService
 {
     private readonly IMessageRepository _messagesRepository;
     private readonly IChatMemberRepository _chatMembersRepository;
+    private readonly IPublishEndpoint _publishEndpoint; // <-- Внедряем MassTransit
 
-    public MessageService(IMessageRepository messageRepository, IChatMemberRepository chatMembersRepository)
+    public MessageService(
+        IMessageRepository messageRepository,
+        IChatMemberRepository chatMembersRepository,
+        IPublishEndpoint publishEndpoint)
     {
         _messagesRepository = messageRepository;
         _chatMembersRepository = chatMembersRepository;
+        _publishEndpoint = publishEndpoint;
     }
 
     public async Task<Guid> Create(Message message)
@@ -22,7 +29,17 @@ public class MessageService : IMessageService
         if (member is null)
             throw new UnauthorizedAccessException("Вы не являетесь участником этого чата.");
 
-        return await _messagesRepository.Create(message);
+        var messageId = await _messagesRepository.Create(message);
+
+        // Логируем отправку сообщения (сам текст в лог не пишем ради приватности и экономии места)
+        await _publishEndpoint.Publish(new AuditLogEvent(
+            ServiceName: "ChatService",
+            Action: "MessageSent",
+            UserId: message.AuthorId,
+            Description: $"Отправлено сообщение {messageId} в чат {message.ChatId}",
+            CreatedAt: DateTimeOffset.UtcNow));
+
+        return messageId;
     }
 
     public async Task<Guid> Delete(Guid messageId, Guid currentUserId)
@@ -38,7 +55,16 @@ public class MessageService : IMessageService
                 throw new UnauthorizedAccessException("Недостаточно прав для удаления этого сообщения.");
         }
 
-        return await _messagesRepository.Delete(messageId);
+        var deletedId = await _messagesRepository.Delete(messageId);
+
+        await _publishEndpoint.Publish(new AuditLogEvent(
+            ServiceName: "ChatService",
+            Action: "MessageDeleted",
+            UserId: currentUserId,
+            Description: $"Удалено сообщение {messageId} из чата {message.ChatId}",
+            CreatedAt: DateTimeOffset.UtcNow));
+
+        return deletedId;
     }
 
     public async Task<List<Message>> GetAll()
@@ -65,7 +91,7 @@ public class MessageService : IMessageService
         if (existingMessage.AuthorId != currentUserId)
             throw new UnauthorizedAccessException("Вы можете редактировать только свои сообщения.");
 
-        // Валидируем новый текст через доменную модель
+        // Валидируем новый текст через доменную модель.
         var (updatedMessage, error) = Message.Create(
             existingMessage.Id,
             existingMessage.ChatId,
@@ -76,6 +102,15 @@ public class MessageService : IMessageService
         if (!string.IsNullOrWhiteSpace(error))
             throw new ArgumentException(error);
 
-        return await _messagesRepository.Update(updatedMessage);
+        var updatedId = await _messagesRepository.Update(updatedMessage);
+
+        await _publishEndpoint.Publish(new AuditLogEvent(
+            ServiceName: "ChatService",
+            Action: "MessageUpdated",
+            UserId: currentUserId,
+            Description: $"Отредактировано сообщение {messageId} в чате {existingMessage.ChatId}",
+            CreatedAt: DateTimeOffset.UtcNow));
+
+        return updatedId;
     }
 }

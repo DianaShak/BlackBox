@@ -1,12 +1,14 @@
+using ChatService.API.Consumers;
 using ChatService.API.Handlers;
 using ChatService.Application.Services;
 using ChatService.DataAccess;
 using ChatService.DataAccess.Repositories;
 using ChatServise.Core.Abstractions.Repositories;
 using ChatServise.Core.Abstractions.Service;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using AppChatService = ChatService.Application.Services.ChatService;
 using Microsoft.OpenApi; // <-- Вместо Microsoft.OpenApi.Models
+using AppChatService = ChatService.Application.Services.ChatService;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +53,25 @@ builder.Services.AddDbContext<ChatServiceContext>(options =>
     }
 });
 
+// TODO VS получать настройки из appsettings.Development.json.
+builder.Services.AddMassTransit(x =>
+{
+    // Регистрируем наш обработчик событий от UserService.
+    x.AddConsumer<UserSyncedConsumer>();
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        cfg.Host("localhost", "/", h =>
+        {
+            h.Username("guest");
+            h.Password("guest");
+        });
+
+        // Автоматически создаёт очереди для всех зарегистрированных Consumer'ов
+        cfg.ConfigureEndpoints(context);
+    });
+});
+
 // Чат.
 builder.Services.AddScoped<IChatService, AppChatService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
@@ -60,8 +81,8 @@ builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 // Участник чата.
 builder.Services.AddScoped<IChatMemberService, ChatMemberService>();
 builder.Services.AddScoped<IChatMemberRepository, ChatMemberRepository>();
-
-//builder.Services.AddAutoMapper(cfg => { }, typeof(ChatService.Application.Services.ChatService));
+// Доп. таблица ChatUser для синхронизации с сервисом UserService.
+builder.Services.AddScoped<IChatUserRepository, ChatUserRepository>();
 
 // 1. Регистрируем глобальный обработчик исключений и стандартный формат ProblemDetails
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

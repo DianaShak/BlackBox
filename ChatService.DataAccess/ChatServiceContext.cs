@@ -24,6 +24,11 @@ public class ChatServiceContext : DbContext
     /// </summary>
     public DbSet<MessageEntity> Messages { get; set; }
 
+    /// <summary>
+    /// Упрощённая сущность пользователя, чтобы ChatService знал, какие пользователи зарегистрированы в системе.
+    /// </summary>
+    public DbSet<ChatUserEntity> Users { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ChatServiceContext).Assembly);

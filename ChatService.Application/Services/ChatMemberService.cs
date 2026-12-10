@@ -1,15 +1,25 @@
-﻿using ChatServise.Core.Abstractions.Repositories;
+﻿using BlackBox.Contracts.Events;
+using ChatServise.Core.Abstractions.Repositories;
 using ChatServise.Core.Abstractions.Service;
 using ChatServise.Core.Models;
+using MassTransit;
 
 namespace ChatService.Application.Services;
 
 public class ChatMemberService : IChatMemberService
 {
     private readonly IChatMemberRepository _chatMembersRepository;
-    public ChatMemberService(IChatMemberRepository chatMemberRepository)
+    private readonly IChatUserRepository _userRepository;
+    private readonly IPublishEndpoint _publishEndpoint;
+
+    public ChatMemberService(
+        IChatMemberRepository chatMemberRepository,
+        IChatUserRepository userRepository,
+        IPublishEndpoint publishEndpoint)
     {
         _chatMembersRepository = chatMemberRepository;
+        _userRepository = userRepository;
+        _publishEndpoint = publishEndpoint;
     }
 
     public async Task<Guid> CreateChatMember(ChatMember chatMember)
@@ -55,7 +65,17 @@ public class ChatMemberService : IChatMemberService
         if (!string.IsNullOrWhiteSpace(error))
             throw new ArgumentException(error);
 
-        return await _chatMembersRepository.Create(newMember);
+        var memberId = await _chatMembersRepository.Create(newMember);
+
+        // 5. Отправляем событие в RabbitMQ для LogService
+        await _publishEndpoint.Publish(new AuditLogEvent(
+            ServiceName: "ChatService",
+            Action: "MemberAdded",
+            UserId: currentUserId,
+            Description: $"Пользователь {targetUserId} добавлен в чат {chatId}",
+            CreatedAt: DateTimeOffset.UtcNow));
+
+        return memberId;
     }
 
     public async Task<List<ChatMember>> GetChatMembers(Guid chatId, Guid currentUserId)

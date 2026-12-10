@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatServise.Core", "ChatSer
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatService.DataAccess", "ChatService.DataAccess\ChatService.DataAccess.csproj", "{6E2708F1-E594-4E56-AF23-710AF52C7DBD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlackBox.Contracts.Events", "BlackBox.Contracts.Events\BlackBox.Contracts.Events.csproj", "{A1CC5384-4B24-40F9-90CB-D5E258F65BF7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -35,6 +37,10 @@ Global
 		{6E2708F1-E594-4E56-AF23-710AF52C7DBD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6E2708F1-E594-4E56-AF23-710AF52C7DBD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6E2708F1-E594-4E56-AF23-710AF52C7DBD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1CC5384-4B24-40F9-90CB-D5E258F65BF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1CC5384-4B24-40F9-90CB-D5E258F65BF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1CC5384-4B24-40F9-90CB-D5E258F65BF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1CC5384-4B24-40F9-90CB-D5E258F65BF7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -44,6 +50,7 @@ Global
 		{7B04FDD4-F969-4C26-A980-5BDF73528CEF} = {5B7C4A6C-0B6F-444A-AC74-07C23EEBA1CB}
 		{72E22AAD-6323-44A4-8A5A-D673C132ECEE} = {5B7C4A6C-0B6F-444A-AC74-07C23EEBA1CB}
 		{6E2708F1-E594-4E56-AF23-710AF52C7DBD} = {5B7C4A6C-0B6F-444A-AC74-07C23EEBA1CB}
+		{A1CC5384-4B24-40F9-90CB-D5E258F65BF7} = {5B7C4A6C-0B6F-444A-AC74-07C23EEBA1CB}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F998DC5D-950C-43AE-A81F-10300FFE2474}
