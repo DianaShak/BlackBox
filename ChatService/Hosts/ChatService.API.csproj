@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>969c3f6e-8a4c-45d8-b0fe-a83eae7da39a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MassTransit.RabbitMQ" Version="9.3.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+	<PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.0" />
+	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+		<PrivateAssets>all</PrivateAssets>
+		<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+	</PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BlackBox.Contracts.Events\BlackBox.Contracts.Events.csproj" />
+    <ProjectReference Include="..\..\ChatService.Application\ChatService.Application.csproj" />
+    <ProjectReference Include="..\..\ChatService.DataAccess\ChatService.DataAccess.csproj" />
+  </ItemGroup>
+
+</Project>

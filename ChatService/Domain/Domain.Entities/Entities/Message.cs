@@ -2,15 +2,13 @@
 
 public class Message
 {
-    public const int MaxContentLength = 2000;
+    public Guid Id { get; set; }
 
-    public Guid MessageId { get; }
+    public Guid ChatId { get; set; }
 
-    public Guid ChatId { get; }
+    public Guid AuthorId { get; set; }
 
-    public Guid AuthorId { get; }
+    public string? Content { get; set; }
 
-    public string Content { get; }
-
-    public DateTime SentAt { get; }
+    public DateTime SentAt { get; set; }
 }
