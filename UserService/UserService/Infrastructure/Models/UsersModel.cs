@@ -33,7 +33,7 @@ public class UsersModel
     
     [Required]
     [Column("user_role")]
-    public UserRole UserRole { get; set; }
+    public UserRole UserRole { get; set; } = UserRole.Member;
     
     public UserProfilesModel Profile { get; private set; } = null!;
 

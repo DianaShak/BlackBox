@@ -1,7 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using UserService.Application.Interfaces;
 using UserService.Domain.Interfaces;
+using UserService.Infrastructure.Authentication;
 using UserService.Infrastructure.Context;
 using UserService.Infrastructure.DbRepo;
 using UserService.Infrastructure.Security;
@@ -21,6 +24,18 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ApplicationDbContext>());
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(options =>
+                !string.IsNullOrWhiteSpace(options.SecretKey) &&
+                !options.SecretKey.Contains("placeholder", StringComparison.OrdinalIgnoreCase) &&
+                Encoding.UTF8.GetByteCount(options.SecretKey) >= 32,
+                "JWT SecretKey не задан, содержит заглушку или короче 32 байт.")
+            .ValidateOnStart();
+        
+        services.AddSingleton<IJwtProvider, JwtProvider>();
         
         return services;
     }

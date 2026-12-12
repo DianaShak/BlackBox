@@ -114,9 +114,7 @@ namespace UserService.Migrations
                         .HasColumnName("status");
 
                     b.Property<int>("UserRole")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(1)
                         .HasColumnName("user_role");
 
                     b.HasKey("Id");

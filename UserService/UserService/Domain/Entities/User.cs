@@ -34,7 +34,7 @@ public class User
         PasswordHistory = passwordHistory;
     }
     
-    public static User Register(string login, string password, string displayName, IPasswordHasher passwordHasher)
+    public static User Register(string login, string hashedPassword, string displayName)
     {
         if (string.IsNullOrWhiteSpace(login))
         {
@@ -55,12 +55,9 @@ public class User
         {
             throw new ArgumentException("Имя пользователя должно быть не менее 2 символов.");
         }
-
-        if (password.Length < 8) throw new Exception("Пароль слишком короткий");
         
         var userId = Guid.NewGuid();
         var passwordHistory = new List<PasswordRecord>();
-        var hashedPassword = passwordHasher.HashPassword(password);
         
         var user = new User(
             userId,

@@ -29,6 +29,8 @@ public class RegisterUserCommandHandler
             throw new Exception("Логин, пароль и юзернейм не могут быть пустыми");
         }
         
+        if (command.Password.Length < 8) throw new Exception("Пароль слишком короткий");
+        
         var isUserExist = await _userRepository.ExistsByLoginAsync(command.Login, cancellationToken);
         
         if (isUserExist)
@@ -36,7 +38,8 @@ public class RegisterUserCommandHandler
             throw new Exception("Пользователь с таким логином уже существует.");
         }
         
-        var user = User.Register(command.Login, command.Password, command.Username, _passwordHasher);
+        var hashedPassword = _passwordHasher.HashPassword(command.Password);
+        var user = User.Register(command.Login, hashedPassword, command.Username);
         var defaultProfile = UserProfile.CreateDefault(user.Id);
         
         await _userRepository.AddAsync(user, cancellationToken);

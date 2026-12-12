@@ -39,7 +39,6 @@ public class ApplicationDbContext : DbContext,  IUnitOfWork
         
         modelBuilder.Entity<UsersModel>()
             .Property(u => u.UserRole)
-            .HasConversion<int>()
-            .HasDefaultValue(UserRole.Member);
+            .HasConversion<int>();
     }
 }
